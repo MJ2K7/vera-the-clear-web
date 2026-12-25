@@ -29,4 +29,9 @@ A calm, ad-free, zero-login, zero-trust web utility suite packed into a single s
 5. **Private Utilities & AES-256 Vault** (AES-256-GCM Vault, UTM/Tracker Stripper, JSON/Invisible Char Cleaner, Canvas Image Compressor, Clean PDF Invoice)
 
 ## How to Open
-Open `index.html` directly in any modern browser, or deploy with zero build steps to GitHub Pages, Cloudflare Pages, Netlify, or Vercel.
+Open `index.html` directly in any modern browser, or deploy with zero build steps to **Cloudflare Pages** (includes `_headers` for HTTP-level CSP, HSTS, `X-Frame-Options: DENY`, `COOP`, `CORP`, and `Permissions-Policy`), GitHub Pages, Netlify, or Vercel.
+
+### Cloudflare Pages Settings
+- **Framework preset:** `None`
+- **Build command:** *(leave empty)*
+- **Build output directory:** `/` *(or `.`)*
