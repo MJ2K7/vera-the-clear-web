@@ -1,35 +1,30 @@
-# VERA 2.0 — The Clear Web
+# VERA 3.0 — The Clear Web
 
-A calm, ad-free, zero-login, zero-trust web utility suite packed into a single self-contained HTML file (`index.html`, ~41 KB gzipped, **0 external requests**).
+A calm, ad-free, zero-login, zero-trust web utility suite — **zero npm dependencies, zero external requests, zero inline JavaScript, SHA-384 Subresource Integrity, and OWASP 600k-iteration AES-256-GCM encryption**.
 
-## What's New in VERA 2.0
+## Live Site
+- **GitHub Pages:** https://mj2k7.github.io/vera-the-clear-web/
+- **Disclosure:** `/.well-known/security.txt` · see [`SECURITY.md`](SECURITY.md)
 
-### Security (Hardened by Architecture)
-- **Strict Content Security Policy (CSP):** `default-src 'none'`, `connect-src 'none'`, `frame-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'` — blocks outbound exfiltration by browser policy.
-- **Native Web Crypto AES-256-GCM Vault:** Encrypt & decrypt sensitive notes locally using `PBKDF2-SHA256` (120,000 iterations), random 16-byte salt, and 12-byte IV.
-- **Zero-Trust State & DOM:** Zero inline `onclick`/`oninput` handlers (full event delegation), strict `esc()` escaping, non-overlapping highlight engine, prototype-pollution-safe `localStorage` schema validation, `referrer="no-referrer"`, and unbiased CSPRNG passphrase generation.
-- **Live Security & Speed Telemetry Modal:** Click `CSP · ZERO-NET` in the topbar to inspect external requests (`0`), storage size, boot time, export JSON backup, wipe all local data, or run a live exfiltration-block probe.
-
-### Design & Motion
-- Dual **Obsidian Dark** & **Warm Alabaster Light** themes
-- **3D-tilt holographic bento cards** with rotating conic border sheen & spotlight tracking
-- **Morphing sliding nav pill**, animated hero mask reveal, scroll laser bar, rotating marquee ticker, radar sweep on Scam Shield, breathing opportunity-cost bars, and live ECG waveform
-- Respects `prefers-reduced-motion` + manual **Calm Motion** toggle
-
-### Performance
-- **0 external network requests** (no Google Fonts/CDN latency, no IP leakage, offline-ready)
-- DPR-capped (`<= 1.5`) aurora constellation canvas using `dist²` math & `visibilitychange` idle pause
-- Single `rAF`-coalesced pointer/tilt handler & Blob URL revocation on image compression
+## Security Architecture (VERA 3.0)
+- **CSP Level 3:** `default-src 'none'; script-src 'self'; script-src-attr 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`
+- **Subresource Integrity (SHA-384):** Pinned `integrity="sha384-..."` hashes on `styles.css` and `app.js`
+- **`VERA3` Vault Encryption:** Native Web Crypto `AES-256-GCM` + `PBKDF2-SHA256` (**600,000 iterations**) + **AAD** header binding (backwards-compatible with `VERA2`)
+- **Encrypted-at-Rest Storage Lock:** Lock & encrypt all `localStorage` state and purge plaintext inside the `CSP-L3 · SRI` Security Inspector
+- **Runtime Guards:** Anti-clickjacking frame guard, live `securitypolicyviolation` monitor, `MutationObserver` script-injection sentinel, `Object.freeze` on fraud-detection rule tables, prototype-safe schema validation, and `pagehide` passphrase clearing
+- **CI Security Gate:** `.github/workflows/security.yml` checks syntax, SRI hashes, CSP rules, inline handlers, and unsafe sinks on every push
 
 ## Included Modules
-1. **Scam, Homograph & UPI Shield** (`xn--` punycode, `upi://pay`, `javascript:` traps, SHA-256 evidence hash, unbiased CSPRNG password generator)
-2. **True-Cost & Subscription Lab** (5-year CAGR burn, largest-remainder 100% donut legend, EV vs. Petrol / Solar / Rent vs. Buy curves)
+1. **Scam, Homograph & UPI Shield** (`xn--` punycode, `upi://pay`, `javascript:` traps, SHA-256 digest, unbiased CSPRNG passphrase generator)
+2. **True-Cost & Subscription Lab** (5-year CAGR burn, 100% largest-remainder donut legend, EV / Solar / Rent vs. Buy break-even curves)
 3. **Civic & Life Playbooks** (Passport, Lost Phone Lockdown, Freelancer Tax, Elder Care Binder)
 4. **Care & Lab Translator** (8 interactive blood markers + Family Med Board)
-5. **Private Utilities & AES-256 Vault** (AES-256-GCM Vault, UTM/Tracker Stripper, JSON/Invisible Char Cleaner, Canvas Image Compressor, Clean PDF Invoice)
+5. **Private Utilities & `VERA3` Vault** (AES-256-GCM Vault, UTM/Tracker Stripper, JSON/Invisible Char Cleaner, Canvas Image Compressor, Clean PDF Invoice)
 
-## How to Open
-Open `index.html` directly in any modern browser, or deploy with zero build steps to **Cloudflare Pages** (includes `_headers` for HTTP-level CSP, HSTS, `X-Frame-Options: DENY`, `COOP`, `CORP`, and `Permissions-Policy`), GitHub Pages, Netlify, or Vercel.
+## Files
+- `index.html`, `styles.css`, `app.js` — zero-build static app
+- `_headers` — HTTP-level isolation headers for Cloudflare Pages / Netlify (`frame-ancestors 'none'`, `HSTS preload`, `COOP`, `COEP`, `CORP`, `Origin-Agent-Cluster`, `Permissions-Policy`)
+- `.nojekyll`, `.well-known/security.txt`, `SECURITY.md`, `.github/workflows/security.yml`
 
 ### Cloudflare Pages Settings
 - **Framework preset:** `None`

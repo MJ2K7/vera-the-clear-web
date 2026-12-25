@@ -1,0 +1,56 @@
+name: Security Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify JS syntax, SRI hashes, CSP, and static security invariants
+        run: |
+          node -e "
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const html = fs.readFileSync('index.html', 'utf8');
+            const css = fs.readFileSync('styles.css');
+            const js = fs.readFileSync('app.js');
+
+            // 1. JS syntax
+            new Function(js.toString('utf8'));
+
+            // 2. Verify SHA-384 SRI hashes match byte-for-byte
+            const hCss = 'sha384-' + crypto.createHash('sha384').update(css).digest('base64');
+            const hJs = 'sha384-' + crypto.createHash('sha384').update(js).digest('base64');
+            if (!html.includes('integrity=\"' + hCss + '\"')) throw new Error('styles.css SRI mismatch! Expected ' + hCss);
+            if (!html.includes('integrity=\"' + hJs + '\"')) throw new Error('app.js SRI mismatch! Expected ' + hJs);
+
+            // 3. Enforce strict CSP (no unsafe-inline scripts, no connect-src network)
+            if (/script-src[^;]*unsafe-inline/i.test(html)) throw new Error('Unsafe script-src unsafe-inline detected!');
+            if (!html.includes(\"connect-src 'none'\")) throw new Error('Missing connect-src none lock!');
+
+            // 4. Block inline event handlers & dynamic code eval
+            if (/\bon(click|input|change|submit|load|error)=/i.test(html)) throw new Error('Inline HTML event handler detected!');
+            if (/\beval\(|new Function\(/i.test(js.toString('utf8'))) throw new Error('Dynamic eval/Function detected!');
+
+            // 5. Block external http(s) asset loads
+            if (/(href|src)=\"https?:\/\//i.test(html)) throw new Error('External HTTP(S) resource link detected!');
+
+            console.log('ALL VERA 3.0 SECURITY CHECKS PASSED');
+            console.log('CSS SRI:', hCss);
+            console.log('JS  SRI:', hJs);
+          "
