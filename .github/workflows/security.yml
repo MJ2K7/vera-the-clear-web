@@ -21,6 +21,14 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install optional vault crypto dependency
+        run: pip install -r requirements.txt
+
       - name: Verify JS syntax, SRI hashes, CSP, and static security invariants
         run: |
           node -e "
@@ -29,28 +37,18 @@ jobs:
             const html = fs.readFileSync('index.html', 'utf8');
             const css = fs.readFileSync('styles.css');
             const js = fs.readFileSync('app.js');
-
-            // 1. JS syntax
             new Function(js.toString('utf8'));
-
-            // 2. Verify SHA-384 SRI hashes match byte-for-byte
             const hCss = 'sha384-' + crypto.createHash('sha384').update(css).digest('base64');
             const hJs = 'sha384-' + crypto.createHash('sha384').update(js).digest('base64');
-            if (!html.includes('integrity=\"' + hCss + '\"')) throw new Error('styles.css SRI mismatch! Expected ' + hCss);
-            if (!html.includes('integrity=\"' + hJs + '\"')) throw new Error('app.js SRI mismatch! Expected ' + hJs);
-
-            // 3. Enforce strict CSP (no unsafe-inline scripts, no connect-src network)
-            if (/script-src[^;]*unsafe-inline/i.test(html)) throw new Error('Unsafe script-src unsafe-inline detected!');
-            if (!html.includes(\"connect-src 'none'\")) throw new Error('Missing connect-src none lock!');
-
-            // 4. Block inline event handlers & dynamic code eval
-            if (/\bon(click|input|change|submit|load|error)=/i.test(html)) throw new Error('Inline HTML event handler detected!');
-            if (/\beval\(|new Function\(/i.test(js.toString('utf8'))) throw new Error('Dynamic eval/Function detected!');
-
-            // 5. Block external http(s) asset loads
-            if (/(href|src)=\"https?:\/\//i.test(html)) throw new Error('External HTTP(S) resource link detected!');
-
-            console.log('ALL VERA 3.0 SECURITY CHECKS PASSED');
-            console.log('CSS SRI:', hCss);
-            console.log('JS  SRI:', hJs);
+            if (!html.includes('integrity=\"' + hCss + '\"')) throw new Error('styles.css SRI mismatch!');
+            if (!html.includes('integrity=\"' + hJs + '\"')) throw new Error('app.js SRI mismatch!');
+            if (/script-src[^;]*unsafe-inline/i.test(html)) throw new Error('Unsafe script-src!');
+            if (!html.includes(\"connect-src 'none'\")) throw new Error('Missing connect-src none!');
+            if (/\bon(click|input|change|submit|load|error)=/i.test(html)) throw new Error('Inline handler!');
+            if (/\beval\(|new Function\(/i.test(js.toString('utf8'))) throw new Error('eval/Function!');
+            if (/(href|src)=\"https?:\/\//i.test(html)) throw new Error('External link!');
+            console.log('ALL STATIC SECURITY CHECKS PASSED');
           "
+
+      - name: Run Python unit & server security tests
+        run: python -m unittest discover -s tests -v
