@@ -25,24 +25,28 @@
 
   /* 3. Runtime DOM Script-Injection Sentinel */
   new MutationObserver(muts => {
+    let blocked = false;
     for (const m of muts) {
       for (const node of m.addedNodes) {
         if (node.nodeType !== 1) continue;
         const tag = node.tagName;
         if (tag === 'SCRIPT' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED') {
-          node.remove(); domBlocks++;
+          node.remove(); domBlocks++; blocked = true;
         } else if (node.attributes) {
           for (const attr of [...node.attributes]) {
-            if (/^on/i.test(attr.name)) { node.removeAttribute(attr.name); domBlocks++; }
+            if (/^on/i.test(attr.name)) { node.removeAttribute(attr.name); domBlocks++; blocked = true; }
           }
         }
       }
       if (m.type === 'attributes' && /^on/i.test(m.attributeName || '')) {
-        m.target.removeAttribute(m.attributeName); domBlocks++;
+        m.target.removeAttribute(m.attributeName); domBlocks++; blocked = true;
       }
     }
-    const el = document.getElementById('sec-domg');
-    if (el) el.textContent = `${domBlocks} removed`;
+    if (blocked) {
+      const el = document.getElementById('sec-domg');
+      const txt = `${domBlocks} removed`;
+      if (el && el.textContent !== txt) el.textContent = txt;
+    }
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
 
   /* 4. Zero-Leak Session Hygiene (wipe secrets from inputs on hide/unload) */
