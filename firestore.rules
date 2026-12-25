@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model (matches firebase-blueprint.json)
+    // ===============================================================
+    //
+    // Collection: /workspaces/{ownerId}
+    // Document ID: Firebase Auth UID of the owner (ownerId == auth.uid)
+    // Required fields (exact schema):
+    //   - ownerId: string (1..128 chars, must equal path {ownerId} & immutable)
+    //   - theme: string ('dark' | 'light')
+    //   - calm: bool
+    //   - currency: string ('INR' | 'USD')
+    //   - activePb: string ('passport' | 'lockdown' | 'tax' | 'elder')
+    //   - subs: list (max 60 items)
+    //   - civicDone: map (max 60 keys)
+    //   - meds: list (max 50 items)
+    //   - markers: map (max 16 keys; known lab markers must be int/float)
+    //   - updatedAt: timestamp (must equal request.time)
+    //
+    // Collection: /vaultNotes/{noteId}
+    // Document ID: Auto-generated note ID
+    // Required fields (exact schema):
+    //   - ownerId: string (1..128 chars, must equal auth.uid on create & immutable)
+    //   - label: string (1..60 chars, non-whitespace)
+    //   - envelope: string (max 32000 chars, strict VERA3 AES-256-GCM envelope regex)
+    //   - createdAt: timestamp (must equal request.time on create & immutable)
+    //   - updatedAt: timestamp (must equal request.time)
+    //
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isResourceOwner() {
+      return isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isNum(value) {
+      return value is int || value is float;
+    }
+
+    function hasExactKeys(data, allowedKeys) {
+      return data.keys().hasAll(allowedKeys) && data.keys().hasOnly(allowedKeys);
+    }
+
+    function isValidOwnerId(value) {
+      return value is string && value.size() >= 1 && value.size() <= 128;
+    }
+
+    function isValidMarkers(markers) {
+      return markers is map
+        && markers.size() <= 16
+        && (!('hba1c' in markers) || isNum(markers.hba1c))
+        && (!('glucose' in markers) || isNum(markers.glucose))
+        && (!('vitd' in markers) || isNum(markers.vitd))
+        && (!('b12' in markers) || isNum(markers.b12))
+        && (!('hb' in markers) || isNum(markers.hb))
+        && (!('ldl' in markers) || isNum(markers.ldl))
+        && (!('tsh' in markers) || isNum(markers.tsh))
+        && (!('creat' in markers) || isNum(markers.creat));
+    }
+
+    function isValidWorkspace(data, ownerId) {
+      return hasExactKeys(data, [
+          'ownerId',
+          'theme',
+          'calm',
+          'currency',
+          'activePb',
+          'subs',
+          'civicDone',
+          'meds',
+          'markers',
+          'updatedAt'
+        ])
+        && isValidOwnerId(data.ownerId)
+        && data.ownerId == ownerId
+        && data.theme is string
+        && data.theme.matches('^(dark|light)$')
+        && data.calm is bool
+        && data.currency is string
+        && data.currency.matches('^(INR|USD)$')
+        && data.activePb is string
+        && data.activePb.matches('^(passport|lockdown|tax|elder)$')
+        && data.subs is list
+        && data.subs.size() <= 60
+        && data.civicDone is map
+        && data.civicDone.size() <= 60
+        && data.meds is list
+        && data.meds.size() <= 50
+        && isValidMarkers(data.markers)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidVera3Envelope(envelope) {
+      return envelope is string
+        && envelope.size() <= 32000
+        && envelope.matches('^VERA3:[0-9]{6,7}:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidVaultNote(data) {
+      return hasExactKeys(data, [
+          'ownerId',
+          'label',
+          'envelope',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidOwnerId(data.ownerId)
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 60
+        && data.label.trim().size() >= 1
+        && isValidVera3Envelope(data.envelope)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private per-user workspace state (one document per Firebase Auth UID)
+    match /workspaces/{ownerId} {
+      allow get: if isOwner(ownerId);
+      allow list: if false;
+
+      allow create: if isOwner(ownerId)
+        && isValidWorkspace(request.resource.data, ownerId);
+
+      allow update: if isOwner(ownerId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && isValidWorkspace(request.resource.data, ownerId);
+
+      allow delete: if isOwner(ownerId);
+    }
+
+    // Zero-knowledge encrypted VERA3 vault notes (owner-isolated)
+    match /vaultNotes/{noteId} {
+      allow get: if isResourceOwner();
+      allow list: if isResourceOwner();
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidVaultNote(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isResourceOwner()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && isValidVaultNote(request.resource.data);
+
+      allow delete: if isResourceOwner();
+    }
+
+    // Default deny for all other collections, documents, and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

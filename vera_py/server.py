@@ -44,16 +44,20 @@ ALLOWLISTED_STATIC: dict[str, tuple[str, str]] = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+    "/cloud.js": ("cloud.js", "application/javascript; charset=utf-8"),
     "/.well-known/security.txt": (".well-known/security.txt", "text/plain; charset=utf-8"),
 }
 
 SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
     (
         "Content-Security-Policy",
-        "default-src 'none'; script-src 'self'; script-src-attr 'none'; "
-        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-        "font-src 'self' data:; connect-src 'none'; form-action 'none'; "
-        "base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'",
+        "default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; "
+        "script-src-attr 'none'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src 'self' data:; "
+        "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com "
+        "https://firestore.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com "
+        "https://www.gstatic.com; form-action 'none'; base-uri 'none'; object-src 'none'; "
+        "frame-src https://phat-slate-f4flp.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'",
     ),
     ("X-Frame-Options", "DENY"),
     ("X-Content-Type-Options", "nosniff"),
@@ -63,9 +67,8 @@ SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
         "camera=(), microphone=(), geolocation=(), payment=(), usb=(), "
         "magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()",
     ),
-    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Opener-Policy", "same-origin-allow-popups"),
     ("Cross-Origin-Resource-Policy", "same-origin"),
-    ("Cross-Origin-Embedder-Policy", "require-corp"),
     ("Origin-Agent-Cluster", "?1"),
     ("X-DNS-Prefetch-Control", "off"),
     ("X-Permitted-Cross-Domain-Policies", "none"),

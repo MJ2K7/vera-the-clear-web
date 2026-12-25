@@ -197,11 +197,16 @@
     return defaultState();
   }
   let state = loadState();
+  let cloudSyncTimer = 0, applyingRemote = false, cloudNotes = [];
   const save = () => {
     try {
       if (localStorage.getItem('vera_v3_locked')) return;
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch {}
+    if (!applyingRemote && window.VERACloud?.getUser?.()) {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => { window.VERACloud.pushState(state).catch(() => {}); }, 600);
+    }
   };
   const sym = () => state.currency === 'INR' ? '₹' : '$';
   const fmt = (n, dec = 0) => sym() + Number(n || 0).toLocaleString(state.currency === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -826,7 +831,7 @@
     $('sec-cspv').textContent = `${cspViolations} blocked`;
     $('sec-domg').textContent = `${domBlocks} removed`;
     const sriScripts = document.querySelectorAll('script[integrity], link[rel="stylesheet"][integrity]').length;
-    $('sec-sri').textContent = `${sriScripts}/2 SHA-384`;
+    $('sec-sri').textContent = `${sriScripts}/3 SHA-384`;
     updateLockUI();
     $('sec-bg').classList.add('open');
   }
@@ -990,7 +995,128 @@
   $('sec-probe').addEventListener('click', () => {
     fetch('https://example.invalid/exfil-probe', { method: 'GET' })
       .then(() => { $('sec-selftest').textContent = 'Unexpectedly allowed'; $('sec-selftest').style.color = 'var(--cor)'; })
-      .catch(() => { $('sec-selftest').textContent = 'BLOCKED by CSP connect-src \'none\' ✓'; $('sec-selftest').style.color = 'var(--acc)'; toast('Exfiltration probe blocked by CSP!'); });
+      .catch(() => { $('sec-selftest').textContent = 'BLOCKED by CSP connect-src allowlist ✓'; $('sec-selftest').style.color = 'var(--acc)'; toast('Exfiltration probe blocked by CSP!'); });
+  });
+
+  /* Account & Cloud Sync Wiring */
+  const openAcc = () => $('acc-bg').classList.add('open');
+  const closeAcc = () => $('acc-bg').classList.remove('open');
+  $('auth-btn').addEventListener('click', openAcc);
+  $('acc-close').addEventListener('click', closeAcc);
+  $('acc-bg').addEventListener('click', e => { if (e.target === $('acc-bg')) closeAcc(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcc(); });
+
+  $('acc-signin-btn').addEventListener('click', async () => {
+    $('acc-fallback').style.display = 'none';
+    if (!window.VERACloud) { toast('Cloud module unavailable (offline)'); return; }
+    try { await window.VERACloud.signIn(); } catch {}
+  });
+  $('acc-signout-btn').addEventListener('click', async () => {
+    if (!window.VERACloud) return;
+    await window.VERACloud.signOut();
+    toast('Signed out — staying in local mode');
+  });
+  $('acc-push-btn').addEventListener('click', async () => {
+    if (!window.VERACloud?.getUser?.()) return;
+    try { await window.VERACloud.pushState(state); toast('Synced to cloud!'); } catch { toast('Sync failed'); }
+  });
+  $('v-save-cloud').addEventListener('click', async () => {
+    if (!window.VERACloud?.getUser?.()) { openAcc(); toast('Sign in with Google to save encrypted notes'); return; }
+    const label = $('v-label').value.trim();
+    const env = $('v-out').value.trim() || $('v-in').value.trim();
+    if (!env.startsWith('VERA3:')) { toast('Encrypt a note first so only VERA3 ciphertext is synced'); return; }
+    try {
+      await window.VERACloud.saveVaultNote(label, env);
+      $('v-label').value = '';
+      toast('Encrypted VERA3 note saved to cloud!');
+    } catch (err) { toast(err?.message || 'Could not save note'); }
+  });
+
+  function renderCloudNotes() {
+    const list = $('v-notes-list');
+    const signedIn = Boolean(window.VERACloud?.getUser?.());
+    if (!signedIn) {
+      list.innerHTML = '<div class="muted" style="font-size:12px;">Sign in with Google to sync encrypted VERA3 notes across your devices.</div>';
+      return;
+    }
+    if (!cloudNotes.length) {
+      list.innerHTML = '<div class="muted" style="font-size:12px;">No synced encrypted notes yet. Encrypt a secret above and click Save Encrypted.</div>';
+      return;
+    }
+    list.innerHTML = cloudNotes.map(n => `
+      <div class="row" style="margin:0;padding:9px 11px;">
+        <div style="min-width:0;">
+          <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔒 ${esc(n.label)}</div>
+          <div class="mono muted" style="font-size:10.5px;">VERA3 · AES-256-GCM</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="btn btn-sm" data-vload="${esc(n.id)}" style="padding:4px 9px;font-size:11px;">Load</button>
+          <button class="btn btn-sm btn-ghost" data-vdel="${esc(n.id)}" style="padding:4px 7px;font-size:12px;">×</button>
+        </div>
+      </div>`).join('');
+  }
+  document.addEventListener('click', async e => {
+    const ld = e.target.closest('[data-vload]');
+    if (ld) {
+      const note = cloudNotes.find(x => x.id === ld.dataset.vload);
+      if (note) { $('v-in').value = note.envelope; $('v-out').value = ''; $('v-state').textContent = 'LOADED — ENTER PASSPHRASE'; $('v-state').className = 'badge b-ind'; toast('Ciphertext loaded — enter passphrase & Decrypt'); }
+      return;
+    }
+    const dl = e.target.closest('[data-vdel]');
+    if (dl && window.VERACloud) {
+      try { await window.VERACloud.deleteVaultNote(dl.dataset.vdel); toast('Deleted synced note'); } catch { toast('Could not delete note'); }
+    }
+  });
+
+  window.addEventListener('vera:auth', e => {
+    const u = e.detail?.user;
+    $('acc-fallback').style.display = 'none';
+    if (u) {
+      $('auth-btn-lbl').textContent = (u.displayName || 'Account').split(' ')[0].slice(0, 12);
+      $('acc-signed-out').style.display = 'none';
+      $('acc-signed-in').style.display = 'flex';
+      $('acc-name').textContent = u.displayName;
+      $('acc-email').textContent = u.email;
+      const av = $('acc-avatar');
+      if (u.photoURL && /^https:\/\/lh3\.googleusercontent\.com\//.test(u.photoURL)) { av.src = u.photoURL; av.style.display = 'block'; } else av.style.display = 'none';
+      $('v-cloud-st').textContent = 'CLOUD CONNECTED'; $('v-cloud-st').className = 'badge b-acc';
+    } else {
+      $('auth-btn-lbl').textContent = 'Sign in';
+      $('acc-signed-out').style.display = 'flex';
+      $('acc-signed-in').style.display = 'none';
+      $('v-cloud-st').textContent = 'Sign in to sync'; $('v-cloud-st').className = 'badge';
+    }
+    renderCloudNotes();
+  });
+  window.addEventListener('vera:auth-fallback', e => {
+    $('acc-open-link').href = e.detail?.url || window.location.href;
+    $('acc-fallback').style.display = 'block';
+  });
+  window.addEventListener('vera:sync-status', e => {
+    const st = e.detail?.state || 'local';
+    $('acc-sync-msg').textContent = e.detail?.message || '';
+    const b = $('acc-sync-badge');
+    b.textContent = st === 'synced' ? 'SYNCED' : st === 'syncing' ? 'SYNCING…' : st === 'error' ? 'ERROR' : 'LOCAL';
+    b.className = st === 'synced' ? 'badge b-acc' : st === 'error' ? 'badge b-cor' : 'badge b-ind';
+  });
+  window.addEventListener('vera:remote-state', e => {
+    if (e.detail?.hasRemote && e.detail.state) {
+      applyingRemote = true;
+      state = sanitizeState(e.detail.state);
+      try { if (!localStorage.getItem('vera_v3_locked')) localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      applyTheme();
+      $('cur-INR').classList.toggle('active', state.currency === 'INR');
+      $('cur-USD').classList.toggle('active', state.currency === 'USD');
+      $('kpi-cur').textContent = state.currency === 'INR' ? '₹ INR' : '$ USD';
+      renderSubs(); renderSim(); renderCivic(); renderLabs(); renderMeds(); renderInvoice(); updateHome();
+      applyingRemote = false;
+    } else if (window.VERACloud?.getUser?.()) {
+      window.VERACloud.pushState(state).catch(() => {});
+    }
+  });
+  window.addEventListener('vera:vault-notes', e => {
+    cloudNotes = Array.isArray(e.detail?.notes) ? e.detail.notes : [];
+    renderCloudNotes();
   });
   $('sec-calm').addEventListener('click', () => { state.calm = !state.calm; applyTheme(); save(); toast(state.calm ? 'Calm motion on' : 'Full motion on'); });
   $('sec-export').addEventListener('click', () => {

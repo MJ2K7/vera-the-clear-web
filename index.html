@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta name="color-scheme" content="dark light" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://www.gstatic.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src https://phat-slate-f4flp.firebaseapp.com https://accounts.google.com;" />
   <title>VERA — The Clear Web</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2310E6A4'/%3E%3Cstop offset='1' stop-color='%236B8BFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6.5l8 4v5.8c0 4.6-3.2 7-8 8.2-4.8-1.2-8-3.6-8-8.2V10.5l8-4z' fill='none' stroke='%23031912' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12.3 16.1l2.5 2.5 5-5.1' fill='none' stroke='%23031912' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" integrity="sha384-iB8pNuwgw7CqBTns/PBf8NAYO8Qb+im+7zaHcHIGS03exVEk739tMOw8uUBKBZeG" crossorigin="anonymous" />
@@ -53,6 +53,9 @@
           </div>
           <button class="icon-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle theme">
             <svg id="theme-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+          </button>
+          <button class="chip-btn" id="auth-btn" aria-label="Account and cloud sync" style="border-color:var(--acc-b);background:var(--acc-s);color:var(--acc);">
+            <span id="auth-btn-lbl">Sign in</span>
           </button>
         </div>
       </div>
@@ -483,6 +486,19 @@
               <button class="btn btn-sm btn-pri" id="v-copy">📋 Copy Output</button>
               <button class="btn btn-sm" id="v-swap">⇄ Move to Input</button>
             </div>
+            <div style="padding-top:12px;border-top:1px solid var(--line);" class="stk">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="slbl">☁ Synced Encrypted Notes</span>
+                <span class="badge" id="v-cloud-st">Sign in to sync</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="v-label" placeholder="Note label (e.g. Wi-Fi Backup)" maxlength="60" style="flex:1;min-width:150px;padding:7px 11px;font-size:12.5px;" />
+                <button class="btn btn-sm btn-pri" id="v-save-cloud">☁ Save Encrypted</button>
+              </div>
+              <div id="v-notes-list" class="stk" style="gap:7px;">
+                <div class="muted" style="font-size:12px;">Sign in with Google to sync encrypted VERA3 notes across your devices.</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -592,7 +608,7 @@ Security & Perf Audit | 1 | 15000</textarea></div>
           <div class="sbox"><div class="slbl">Cold Boot Time</div><div class="sval" id="sec-boot" style="color:var(--acc);font-size:20px;">—</div></div>
           <div class="sbox"><div class="slbl">External Requests</div><div class="sval" id="sec-reqs" style="color:var(--acc);font-size:20px;">0</div></div>
           <div class="sbox"><div class="slbl">Local Storage Used</div><div class="sval" id="sec-store" style="font-size:20px;">—</div></div>
-          <div class="sbox"><div class="slbl">Asset Integrity</div><div class="sval" id="sec-sri" style="color:var(--acc);font-size:17px;padding-top:4px;">2/2 SHA-384</div></div>
+          <div class="sbox"><div class="slbl">Asset Integrity</div><div class="sval" id="sec-sri" style="color:var(--acc);font-size:17px;padding-top:4px;">3/3 SHA-384</div></div>
           <div class="sbox"><div class="slbl">CSP Violations</div><div class="sval" id="sec-cspv" style="color:var(--acc);font-size:17px;padding-top:4px;">0 blocked</div></div>
           <div class="sbox"><div class="slbl">DOM Injection Sentinel</div><div class="sval" id="sec-domg" style="color:var(--acc);font-size:17px;padding-top:4px;">0 removed</div></div>
         </div>
@@ -624,8 +640,52 @@ Security & Perf Audit | 1 | 15000</textarea></div>
     </div>
   </div>
 
+  <!-- Account & Cloud Sync Modal -->
+  <div class="backdrop" id="acc-bg">
+    <div class="modal" role="dialog" aria-label="Account and Cloud Sync" style="width:min(480px,92vw);">
+      <div class="cmd-in" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:9px;"><span class="pulse"></span><strong style="font-size:15px;">Account &amp; Private Cloud Sync</strong></div>
+        <button class="btn btn-sm btn-ghost" id="acc-close">✕</button>
+      </div>
+      <div style="padding:18px;" class="stk">
+        <div id="acc-signed-out" class="stk">
+          <div class="sec" style="font-size:13.5px;line-height:1.6;">
+            Sign in with <strong>Google</strong> to privately sync your subscriptions, civic checklists, family med board, lab markers, and <strong>end-to-end encrypted <span class="mono">VERA3</span> vault notes</strong> across all your devices.
+          </div>
+          <button class="btn btn-pri" id="acc-signin-btn">Continue with Google</button>
+          <div id="acc-fallback" style="display:none;padding:10px 12px;border-radius:11px;background:var(--amb-s);border:1px solid rgba(247,176,45,.28);font-size:12.5px;">
+            Popup blocked or inside an embedded preview.
+            <a id="acc-open-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-weight:700;text-decoration:underline;margin-left:4px;">Open in Browser to Sign In</a>
+          </div>
+          <div class="muted" style="font-size:11.5px;">Zero-password auth via Firebase Auth. Firestore rules lock every record strictly to your account UID.</div>
+        </div>
+        <div id="acc-signed-in" class="stk" style="display:none;">
+          <div class="row" style="margin:0;padding:12px 14px;">
+            <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+              <img id="acc-avatar" alt="Avatar" style="width:36px;height:36px;border-radius:50%;border:1px solid var(--acc-b);display:none;" />
+              <div style="min-width:0;">
+                <div id="acc-name" style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</div>
+                <div id="acc-email" class="muted mono" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</div>
+              </div>
+            </div>
+            <span class="badge b-acc" id="acc-sync-badge">SYNCED</span>
+          </div>
+          <div class="sbox" style="font-size:12px;line-height:1.55;">
+            <div class="slbl">Cloud Sync Status</div>
+            <div id="acc-sync-msg" class="sec" style="margin-top:3px;">Connected privately to Firestore.</div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-pri" id="acc-push-btn">↑ Sync Now</button>
+            <button class="btn btn-sm btn-danger" id="acc-signout-btn">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"><span style="color:var(--acc);">✓</span><span id="toast-msg">Done</span><div class="toast-bar"></div></div>
 
-  <script src="app.js" integrity="sha384-fkX4LZLBgfCqSfvspAs/9uqwX+RoW+sJ9JwftL164wWKMErPnhKKESfiT7R058zm" crossorigin="anonymous" defer></script>
+  <script src="app.js" integrity="sha384-ZrHzP5ApnYgSKnSRsbiEk/C/5mY2AGgudTPa9ohtAmV/gE+ZWque48HiIyWqGcZj" crossorigin="anonymous" defer></script>
+  <script type="module" src="cloud.js" integrity="sha384-qC57cNBgX/Xbcg4lGxS7cAhZPQgi6vchtsc2fs6UOnsOBTrOpdH1qk3jKlnwBVq+" crossorigin="anonymous" defer></script>
 </body>
 </html>

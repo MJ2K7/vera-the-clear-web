@@ -29,7 +29,7 @@ jobs:
       - name: Install optional vault crypto dependency
         run: pip install -r requirements.txt
 
-      - name: Verify JS syntax, SRI hashes, CSP, and static security invariants
+      - name: Verify JS syntax, SHA-384 SRI hashes, CSP, and static security invariants
         run: |
           node -e "
             const fs = require('fs');
@@ -37,17 +37,18 @@ jobs:
             const html = fs.readFileSync('index.html', 'utf8');
             const css = fs.readFileSync('styles.css');
             const js = fs.readFileSync('app.js');
+            const cloud = fs.readFileSync('cloud.js');
             new Function(js.toString('utf8'));
-            const hCss = 'sha384-' + crypto.createHash('sha384').update(css).digest('base64');
-            const hJs = 'sha384-' + crypto.createHash('sha384').update(js).digest('base64');
-            if (!html.includes('integrity=\"' + hCss + '\"')) throw new Error('styles.css SRI mismatch!');
-            if (!html.includes('integrity=\"' + hJs + '\"')) throw new Error('app.js SRI mismatch!');
+            for (const [name, buf] of [['styles.css', css], ['app.js', js], ['cloud.js', cloud]]) {
+              const h = 'sha384-' + crypto.createHash('sha384').update(buf).digest('base64');
+              if (!html.includes('integrity=\"' + h + '\"')) throw new Error(name + ' SRI mismatch! Expected ' + h);
+            }
             if (/script-src[^;]*unsafe-inline/i.test(html)) throw new Error('Unsafe script-src!');
-            if (!html.includes(\"connect-src 'none'\")) throw new Error('Missing connect-src none!');
+            if (!html.includes('firestore.googleapis.com')) throw new Error('Missing Firestore CSP allowlist!');
+            if (/connect-src[^;]*\*/.test(html)) throw new Error('Wildcard connect-src forbidden!');
             if (/\bon(click|input|change|submit|load|error)=/i.test(html)) throw new Error('Inline handler!');
-            if (/\beval\(|new Function\(/i.test(js.toString('utf8'))) throw new Error('eval/Function!');
-            if (/(href|src)=\"https?:\/\//i.test(html)) throw new Error('External link!');
-            console.log('ALL STATIC SECURITY CHECKS PASSED');
+            if (/\beval\(|new Function\(/i.test(js.toString('utf8') + cloud.toString('utf8'))) throw new Error('eval/Function!');
+            console.log('ALL 3/3 SRI & STATIC SECURITY CHECKS PASSED');
           "
 
       - name: Run Python unit & server security tests

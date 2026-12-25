@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "User Workspace State",
+      "description": "Private synced VERA preferences, subscriptions, civic progress, meds, and lab markers owned by a single Firebase Auth user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner; must match document ID and remain immutable.",
+          "maxLength": 128
+        },
+        "theme": {
+          "type": "string",
+          "description": "UI color theme ('dark' or 'light').",
+          "pattern": "^(dark|light)$"
+        },
+        "calm": {
+          "type": "boolean",
+          "description": "Reduced-motion mode preference."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Active display currency ('INR' or 'USD').",
+          "pattern": "^(INR|USD)$"
+        },
+        "activePb": {
+          "type": "string",
+          "description": "Selected civic playbook ID.",
+          "pattern": "^(passport|lockdown|tax|elder)$"
+        },
+        "subs": {
+          "type": "array",
+          "description": "User recurring subscription list (max 60 items)."
+        },
+        "civicDone": {
+          "type": "object",
+          "description": "Map of playbook step IDs to completion booleans (max 60 keys)."
+        },
+        "meds": {
+          "type": "array",
+          "description": "Daily family medication items (max 50 items)."
+        },
+        "markers": {
+          "type": "object",
+          "description": "Numeric values for the 8 supported lab markers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp of the last cloud sync write."
+        }
+      },
+      "required": ["ownerId", "theme", "calm", "currency", "activePb", "subs", "civicDone", "meds", "markers", "updatedAt"]
+    },
+    "VaultNote": {
+      "title": "Encrypted Vault Note",
+      "description": "Zero-knowledge encrypted VERA3 AES-256-GCM note synced privately across the owner's devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner; immutable after creation.",
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "description": "Short display label for the encrypted note (1-60 chars).",
+          "maxLength": 60
+        },
+        "envelope": {
+          "type": "string",
+          "description": "Strict VERA3 AES-256-GCM ciphertext envelope; plaintext is rejected by rules.",
+          "maxLength": 32000,
+          "pattern": "^VERA3:[0-9]{6,7}:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server timestamp when note was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp when note was last updated."
+        }
+      },
+      "required": ["ownerId", "label", "envelope", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerId}": {
+      "schema": "UserWorkspace",
+      "description": "One private synced workspace document per authenticated user (doc ID equals auth.uid)."
+    },
+    "/vaultNotes/{noteId}": {
+      "schema": "VaultNote",
+      "description": "Private encrypted VERA3 vault notes owned by ownerId; list queries must filter by ownerId == auth.uid."
+    }
+  }
+}
