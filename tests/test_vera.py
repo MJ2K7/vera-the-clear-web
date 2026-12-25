@@ -191,7 +191,7 @@ class TestServerSecurity(unittest.TestCase):
             self.assertIn("script-src 'self'", resp.headers.get("Content-Security-Policy", ""))
             self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
             self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
-            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
+            self.assertEqual(resp.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
             self.assertEqual(resp.headers.get("Cross-Origin-Opener-Policy"), "same-origin-allow-popups")
             data = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(data["status"], "ok")

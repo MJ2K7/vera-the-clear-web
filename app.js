@@ -23,7 +23,19 @@
     if (el) el.textContent = `${cspViolations} blocked`;
   });
 
-  /* 3. Runtime DOM Script-Injection Sentinel */
+  /* 3. Runtime DOM Script-Injection Sentinel (allowlists Firebase Auth only) */
+  const TRUSTED_SCRIPT_ORIGINS = Object.freeze(['https://apis.google.com', 'https://www.gstatic.com']);
+  const TRUSTED_FRAME_ORIGINS = Object.freeze(['https://phat-slate-f4flp.firebaseapp.com', 'https://accounts.google.com']);
+  const isTrustedNode = (tag, node) => {
+    const src = node.getAttribute?.('src') || '';
+    if (!src) return false;
+    try {
+      const origin = new URL(src, location.href).origin;
+      if (tag === 'SCRIPT') return origin === location.origin || TRUSTED_SCRIPT_ORIGINS.includes(origin);
+      if (tag === 'IFRAME') return TRUSTED_FRAME_ORIGINS.includes(origin);
+    } catch {}
+    return false;
+  };
   new MutationObserver(muts => {
     let blocked = false;
     for (const m of muts) {
@@ -31,7 +43,7 @@
         if (node.nodeType !== 1) continue;
         const tag = node.tagName;
         if (tag === 'SCRIPT' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED') {
-          node.remove(); domBlocks++; blocked = true;
+          if (!isTrustedNode(tag, node)) { node.remove(); domBlocks++; blocked = true; }
         } else if (node.attributes) {
           for (const attr of [...node.attributes]) {
             if (/^on/i.test(attr.name)) { node.removeAttribute(attr.name); domBlocks++; blocked = true; }
@@ -1008,8 +1020,25 @@
 
   $('acc-signin-btn').addEventListener('click', async () => {
     $('acc-fallback').style.display = 'none';
-    if (!window.VERACloud) { toast('Cloud module unavailable (offline)'); return; }
-    try { await window.VERACloud.signIn(); } catch {}
+    const errBox = $('acc-error');
+    errBox.style.display = 'none'; errBox.textContent = '';
+    if (!window.VERACloud) {
+      errBox.textContent = 'Cloud Sign-In module is still loading or blocked offline. Please wait a second and try again.';
+      errBox.style.display = 'block';
+      return;
+    }
+    const btn = $('acc-signin-btn');
+    btn.disabled = true; btn.textContent = 'Opening Google Sign-In…';
+    try {
+      await window.VERACloud.signIn();
+    } catch (err) {
+      const code = err?.code || '';
+      const msg = err?.message || String(err || 'Sign-in failed');
+      errBox.textContent = code ? `Sign-in failed (${code}): ${msg}` : `Sign-in failed: ${msg}`;
+      errBox.style.display = 'block';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Continue with Google';
+    }
   });
   $('acc-signout-btn').addEventListener('click', async () => {
     if (!window.VERACloud) return;
@@ -1071,6 +1100,7 @@
   window.addEventListener('vera:auth', e => {
     const u = e.detail?.user;
     $('acc-fallback').style.display = 'none';
+    $('acc-error').style.display = 'none';
     if (u) {
       $('auth-btn-lbl').textContent = (u.displayName || 'Account').split(' ')[0].slice(0, 12);
       $('acc-signed-out').style.display = 'none';

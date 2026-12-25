@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="referrer" content="no-referrer" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="color-scheme" content="dark light" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://www.gstatic.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src https://phat-slate-f4flp.firebaseapp.com https://accounts.google.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.gstatic.com https://phat-slate-f4flp.firebaseapp.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src https://phat-slate-f4flp.firebaseapp.com https://accounts.google.com;" />
   <title>VERA — The Clear Web</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2310E6A4'/%3E%3Cstop offset='1' stop-color='%236B8BFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6.5l8 4v5.8c0 4.6-3.2 7-8 8.2-4.8-1.2-8-3.6-8-8.2V10.5l8-4z' fill='none' stroke='%23031912' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12.3 16.1l2.5 2.5 5-5.1' fill='none' stroke='%23031912' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" integrity="sha384-iB8pNuwgw7CqBTns/PBf8NAYO8Qb+im+7zaHcHIGS03exVEk739tMOw8uUBKBZeG" crossorigin="anonymous" />
@@ -657,6 +657,7 @@ Security & Perf Audit | 1 | 15000</textarea></div>
             Popup blocked or inside an embedded preview.
             <a id="acc-open-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-weight:700;text-decoration:underline;margin-left:4px;">Open in Browser to Sign In</a>
           </div>
+          <div id="acc-error" style="display:none;padding:10px 12px;border-radius:11px;background:var(--cor-s);border:1px solid rgba(246,88,99,.32);color:var(--cor);font-size:12.5px;word-break:break-word;"></div>
           <div class="muted" style="font-size:11.5px;">Zero-password auth via Firebase Auth. Firestore rules lock every record strictly to your account UID.</div>
         </div>
         <div id="acc-signed-in" class="stk" style="display:none;">
@@ -685,7 +686,7 @@ Security & Perf Audit | 1 | 15000</textarea></div>
 
   <div class="toast" id="toast"><span style="color:var(--acc);">✓</span><span id="toast-msg">Done</span><div class="toast-bar"></div></div>
 
-  <script src="app.js" integrity="sha384-ZrHzP5ApnYgSKnSRsbiEk/C/5mY2AGgudTPa9ohtAmV/gE+ZWque48HiIyWqGcZj" crossorigin="anonymous" defer></script>
+  <script src="app.js" integrity="sha384-QFV7J9lqUfl0XkzqAO1cuwVgNvG+G46QliWkcYOHXoM8+m1GREQ154QV03BliFkg" crossorigin="anonymous" defer></script>
   <script type="module" src="cloud.js" integrity="sha384-qC57cNBgX/Xbcg4lGxS7cAhZPQgi6vchtsc2fs6UOnsOBTrOpdH1qk3jKlnwBVq+" crossorigin="anonymous" defer></script>
 </body>
 </html>
