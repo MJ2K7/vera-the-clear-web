@@ -948,6 +948,7 @@
   $('pw-gen-btn').addEventListener('click', genPhrase);
   $('pw-copy-btn').addEventListener('click', () => copyTxt($('pw-gen-val').textContent, 'Passphrase copied'));
 
+  $('subs-clear').addEventListener('click', () => { state.subs = []; save(); renderSubs(); toast('Cleared — add your own subscriptions'); });
   $('subs-reset').addEventListener('click', () => { state.subs = structuredClone(DEF_SUBS[state.currency]); save(); renderSubs(); toast('Defaults restored'); });
   $('sub-form').addEventListener('submit', e => {
     e.preventDefault();
@@ -1018,6 +1019,7 @@
   $('acc-bg').addEventListener('click', e => { if (e.target === $('acc-bg')) closeAcc(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcc(); });
 
+  let justSignedIn = false;
   $('acc-signin-btn').addEventListener('click', async () => {
     $('acc-fallback').style.display = 'none';
     const errBox = $('acc-error');
@@ -1030,8 +1032,10 @@
     const btn = $('acc-signin-btn');
     btn.disabled = true; btn.textContent = 'Opening Google Sign-In…';
     try {
+      justSignedIn = true;
       await window.VERACloud.signIn();
     } catch (err) {
+      justSignedIn = false;
       const code = err?.code || '';
       const msg = err?.message || String(err || 'Sign-in failed');
       errBox.textContent = code ? `Sign-in failed (${code}): ${msg}` : `Sign-in failed: ${msg}`;
@@ -1101,8 +1105,14 @@
     const u = e.detail?.user;
     $('acc-fallback').style.display = 'none';
     $('acc-error').style.display = 'none';
+    const dot = $('auth-btn-dot'), subNote = $('sub-sync-note'), cvNote = $('cv-sync-note'), kpiNet = $('kpi-net');
     if (u) {
-      $('auth-btn-lbl').textContent = (u.displayName || 'Account').split(' ')[0].slice(0, 12);
+      const first = (u.displayName || 'Account').split(' ')[0].slice(0, 12);
+      $('auth-btn-lbl').textContent = first;
+      if (dot) dot.style.display = 'inline-block';
+      if (subNote) { subNote.textContent = `☁ Synced privately to your account (${u.email || first})`; subNote.style.color = 'var(--acc)'; }
+      if (cvNote) { cvNote.textContent = `☁ Synced privately to your account (${first})`; cvNote.style.color = 'var(--acc)'; }
+      if (kpiNet) kpiNet.textContent = 'CLOUD ON';
       $('acc-signed-out').style.display = 'none';
       $('acc-signed-in').style.display = 'flex';
       $('acc-name').textContent = u.displayName;
@@ -1110,8 +1120,18 @@
       const av = $('acc-avatar');
       if (u.photoURL && /^https:\/\/lh3\.googleusercontent\.com\//.test(u.photoURL)) { av.src = u.photoURL; av.style.display = 'block'; } else av.style.display = 'none';
       $('v-cloud-st').textContent = 'CLOUD CONNECTED'; $('v-cloud-st').className = 'badge b-acc';
+      if (justSignedIn) {
+        justSignedIn = false;
+        closeAcc();
+        toast(`Welcome, ${first}! Cloud sync active.`);
+      }
     } else {
+      justSignedIn = false;
       $('auth-btn-lbl').textContent = 'Sign in';
+      if (dot) dot.style.display = 'none';
+      if (subNote) { subNote.textContent = 'Click switches to simulate cutting plans. Saved locally.'; subNote.style.color = ''; }
+      if (cvNote) { cvNote.textContent = 'Saved locally with schema validation.'; cvNote.style.color = ''; }
+      if (kpiNet) kpiNet.textContent = '0 B';
       $('acc-signed-out').style.display = 'flex';
       $('acc-signed-in').style.display = 'none';
       $('v-cloud-st').textContent = 'Sign in to sync'; $('v-cloud-st').className = 'badge';

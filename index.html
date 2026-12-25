@@ -55,6 +55,7 @@
             <svg id="theme-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
           </button>
           <button class="chip-btn" id="auth-btn" aria-label="Account and cloud sync" style="border-color:var(--acc-b);background:var(--acc-s);color:var(--acc);">
+            <span id="auth-btn-dot" style="display:none;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);"></span>
             <span id="auth-btn-lbl">Sign in</span>
           </button>
         </div>
@@ -321,9 +322,9 @@
 
         <div id="fin-subs" class="g2">
           <div class="card stk">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div><div style="font-weight:700;font-size:16px;">Recurring Stack</div><div class="muted" style="font-size:12px;">Click switches to simulate cutting plans. Saved locally.</div></div>
-              <button class="btn btn-sm" id="subs-reset">Reset</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div><div style="font-weight:700;font-size:16px;">Recurring Stack</div><div class="muted" id="sub-sync-note" style="font-size:12px;">Click switches to simulate cutting plans. Saved locally.</div></div>
+              <div style="display:flex;gap:6px;"><button class="btn btn-sm btn-ghost" id="subs-clear">Clear All</button><button class="btn btn-sm" id="subs-reset">Reset</button></div>
             </div>
             <div id="subs-list" class="stk" style="gap:8px;"></div>
             <form id="sub-form" style="display:grid;grid-template-columns:1.4fr .85fr .95fr auto;gap:8px;padding-top:10px;border-top:1px solid var(--line);">
@@ -398,7 +399,7 @@
             <div style="display:flex;gap:7px;flex-wrap:wrap;" id="cv-meta"></div>
             <div class="stk" id="cv-steps" style="gap:9px;"></div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line);font-size:12px;" class="muted">
-              <span>Saved locally with schema validation.</span>
+              <span id="cv-sync-note">Saved locally with schema validation.</span>
               <button class="btn btn-sm btn-ghost no-print" id="cv-reset">Reset Playbook</button>
             </div>
           </div>
@@ -686,7 +687,7 @@ Security & Perf Audit | 1 | 15000</textarea></div>
 
   <div class="toast" id="toast"><span style="color:var(--acc);">✓</span><span id="toast-msg">Done</span><div class="toast-bar"></div></div>
 
-  <script src="app.js" integrity="sha384-QFV7J9lqUfl0XkzqAO1cuwVgNvG+G46QliWkcYOHXoM8+m1GREQ154QV03BliFkg" crossorigin="anonymous" defer></script>
+  <script src="app.js" integrity="sha384-1+S0I9IVTpx9afZBVdievJnUmGGp5Yx04IArDdpswbmR6NpPWCgYuDY+JAwQvpHM" crossorigin="anonymous" defer></script>
   <script type="module" src="cloud.js" integrity="sha384-qC57cNBgX/Xbcg4lGxS7cAhZPQgi6vchtsc2fs6UOnsOBTrOpdH1qk3jKlnwBVq+" crossorigin="anonymous" defer></script>
 </body>
 </html>
